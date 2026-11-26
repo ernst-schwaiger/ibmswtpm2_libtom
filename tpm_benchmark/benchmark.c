@@ -58,6 +58,37 @@ typedef struct tpmKey {
 
 typedef TpmKey TpmRsaKey;
 
+typedef struct
+{
+    uint32_t present;
+    UINT32 familyIndicator;
+    UINT32 level;
+    UINT32 revision;
+    UINT32 dayOfYear;
+    UINT32 year;
+    UINT32 manufacturer;
+    UINT32 vendorString[4];
+    UINT32 vendorTpmType;
+    UINT32 firmwareVersion[2];
+} TpmVersionInfo;
+
+enum
+{
+    TPM_VERSION_INFO_FAMILY_INDICATOR = 1U << 0,
+    TPM_VERSION_INFO_LEVEL = 1U << 1,
+    TPM_VERSION_INFO_REVISION = 1U << 2,
+    TPM_VERSION_INFO_DAY_OF_YEAR = 1U << 3,
+    TPM_VERSION_INFO_YEAR = 1U << 4,
+    TPM_VERSION_INFO_MANUFACTURER = 1U << 5,
+    TPM_VERSION_INFO_VENDOR_STRING_1 = 1U << 6,
+    TPM_VERSION_INFO_VENDOR_STRING_2 = 1U << 7,
+    TPM_VERSION_INFO_VENDOR_STRING_3 = 1U << 8,
+    TPM_VERSION_INFO_VENDOR_STRING_4 = 1U << 9,
+    TPM_VERSION_INFO_VENDOR_TPM_TYPE = 1U << 10,
+    TPM_VERSION_INFO_FIRMWARE_VERSION_1 = 1U << 11,
+    TPM_VERSION_INFO_FIRMWARE_VERSION_2 = 1U << 12
+};
+
 TPM2_AUTH_SESSION session[MAX_SESSION_NUM];
 
 typedef struct
@@ -126,6 +157,106 @@ static void init_random()
     clock_gettime(CLOCK_MONOTONIC_RAW, &curr_time);
     int seed = (int)curr_time.tv_nsec;
     srand(seed);
+}
+
+static TPM_RC get_tpm_version_info(TpmVersionInfo *version_info)
+{
+    GetCapability_In capIn;
+    GetCapability_Out capOut;
+    TPML_TAGGED_TPM_PROPERTY *properties;
+    TPM_RC rc;
+
+    if (version_info == NULL)
+    {
+        return TPM_RC_VALUE;
+    }
+
+    XMEMSET(version_info, 0, sizeof(*version_info));
+    XMEMSET(&capIn, 0, sizeof(capIn));
+    XMEMSET(&capOut, 0, sizeof(capOut));
+
+    capIn.capability = TPM_CAP_TPM_PROPERTIES;
+    capIn.property = TPM_PT_FAMILY_INDICATOR;
+    capIn.propertyCount =
+        (UINT32)(TPM_PT_FIRMWARE_VERSION_2 - TPM_PT_FAMILY_INDICATOR + 1);
+
+    rc = TPM2_GetCapability(&capIn, &capOut);
+    if (rc != TPM_RC_SUCCESS)
+    {
+        return rc;
+    }
+
+    properties = &capOut.capabilityData.data.tpmProperties;
+    if (properties->count >
+        sizeof(properties->tpmProperty) / sizeof(properties->tpmProperty[0]))
+    {
+        return TPM_RC_FAILURE;
+    }
+
+    for (UINT32 i = 0; i < properties->count; ++i)
+    {
+        TPMS_TAGGED_PROPERTY *property = &properties->tpmProperty[i];
+
+        switch (property->property)
+        {
+            case TPM_PT_FAMILY_INDICATOR:
+                version_info->familyIndicator = property->value;
+                version_info->present |= TPM_VERSION_INFO_FAMILY_INDICATOR;
+                break;
+            case TPM_PT_LEVEL:
+                version_info->level = property->value;
+                version_info->present |= TPM_VERSION_INFO_LEVEL;
+                break;
+            case TPM_PT_REVISION:
+                version_info->revision = property->value;
+                version_info->present |= TPM_VERSION_INFO_REVISION;
+                break;
+            case TPM_PT_DAY_OF_YEAR:
+                version_info->dayOfYear = property->value;
+                version_info->present |= TPM_VERSION_INFO_DAY_OF_YEAR;
+                break;
+            case TPM_PT_YEAR:
+                version_info->year = property->value;
+                version_info->present |= TPM_VERSION_INFO_YEAR;
+                break;
+            case TPM_PT_MANUFACTURER:
+                version_info->manufacturer = property->value;
+                version_info->present |= TPM_VERSION_INFO_MANUFACTURER;
+                break;
+            case TPM_PT_VENDOR_STRING_1:
+                version_info->vendorString[0] = property->value;
+                version_info->present |= TPM_VERSION_INFO_VENDOR_STRING_1;
+                break;
+            case TPM_PT_VENDOR_STRING_2:
+                version_info->vendorString[1] = property->value;
+                version_info->present |= TPM_VERSION_INFO_VENDOR_STRING_2;
+                break;
+            case TPM_PT_VENDOR_STRING_3:
+                version_info->vendorString[2] = property->value;
+                version_info->present |= TPM_VERSION_INFO_VENDOR_STRING_3;
+                break;
+            case TPM_PT_VENDOR_STRING_4:
+                version_info->vendorString[3] = property->value;
+                version_info->present |= TPM_VERSION_INFO_VENDOR_STRING_4;
+                break;
+            case TPM_PT_VENDOR_TPM_TYPE:
+                version_info->vendorTpmType = property->value;
+                version_info->present |= TPM_VERSION_INFO_VENDOR_TPM_TYPE;
+                break;
+            case TPM_PT_FIRMWARE_VERSION_1:
+                version_info->firmwareVersion[0] = property->value;
+                version_info->present |= TPM_VERSION_INFO_FIRMWARE_VERSION_1;
+                break;
+            case TPM_PT_FIRMWARE_VERSION_2:
+                version_info->firmwareVersion[1] = property->value;
+                version_info->present |= TPM_VERSION_INFO_FIRMWARE_VERSION_2;
+                break;
+            default:
+                break;
+        }
+    }
+
+    return TPM_RC_SUCCESS;
 }
 
 static void fill_random(uint8_t *buf, size_t length)
@@ -1054,6 +1185,7 @@ static int startup_tpm()
     return TPM_RC_SUCCESS;
 }
 
+
 #if 0
 static TPM_RC print_supported_command_codes(void)
 {
@@ -1128,6 +1260,7 @@ int main(int argc, char *argv[])
 {
     int rc;
     TPM2_CTX tpm2Ctx;
+    TpmVersionInfo tpmVersionInfo;
     size_t rsa_create_key_length = STM32TPM_BENCHMARK_RSA_1024_KEY_BITS; /* default for debug mode */
 
     if ((argc != 2) || 
@@ -1167,6 +1300,44 @@ int main(int argc, char *argv[])
         goto exit;        
     }
     LOG("TPM2_Startup pass\n");
+
+    rc = get_tpm_version_info(&tpmVersionInfo);
+    if (rc != TPM_RC_SUCCESS)
+    {
+        fprintf(stderr, "TPM version query failed 0x%x: %s\n",
+                (unsigned int)rc, TPM2_GetRCString(rc));
+        goto exit;
+    }
+
+    printf("TPM version information:\n");
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_FAMILY_INDICATOR)
+        printf("  Family: 0x%08x\n", (unsigned int)tpmVersionInfo.familyIndicator);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_LEVEL)
+        printf("  Specification level: %u\n", (unsigned int)tpmVersionInfo.level);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_REVISION)
+        printf("  Specification revision: %u\n", (unsigned int)tpmVersionInfo.revision);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_DAY_OF_YEAR)
+        printf("  Specification day of year: %u\n", (unsigned int)tpmVersionInfo.dayOfYear);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_YEAR)
+        printf("  Specification year: %u\n", (unsigned int)tpmVersionInfo.year);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_MANUFACTURER)
+        printf("  Manufacturer: 0x%08x\n", (unsigned int)tpmVersionInfo.manufacturer);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_VENDOR_TPM_TYPE)
+        printf("  Vendor TPM type: 0x%08x\n", (unsigned int)tpmVersionInfo.vendorTpmType);
+    for (size_t i = 0; i < 4; ++i)
+    {
+        const uint32_t vendorStringFlag =
+            TPM_VERSION_INFO_VENDOR_STRING_1 << i;
+        if (tpmVersionInfo.present & vendorStringFlag)
+            printf("  Vendor string %u: 0x%08x\n", (unsigned int)(i + 1),
+                   (unsigned int)tpmVersionInfo.vendorString[i]);
+    }
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_FIRMWARE_VERSION_1)
+        printf("  Firmware version 1: 0x%08x\n",
+               (unsigned int)tpmVersionInfo.firmwareVersion[0]);
+    if (tpmVersionInfo.present & TPM_VERSION_INFO_FIRMWARE_VERSION_2)
+        printf("  Firmware version 2: 0x%08x\n",
+               (unsigned int)tpmVersionInfo.firmwareVersion[1]);
 
     /* 
      * this is the primary key of the NULL hierarchy all benchmark keys will
