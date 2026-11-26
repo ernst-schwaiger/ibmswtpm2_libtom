@@ -16,6 +16,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+import matplotlib.pyplot as plt
+import numpy as np
 
 class ContributionType(str, Enum):
     """Kinds of contributions found in the firmware report."""
@@ -39,12 +41,24 @@ class ContributionComponent(str, Enum):
     OTHER = "other"
 
 
+STM32TPM_CM4_O0_LTM = "STM32TPM_CM4_O0_LTM.json"
+STM32TPM_CM4_O2_TFM = "STM32TPM_CM4_O2_TFM.json"
+STM32TPM_CM4_OS_TFM = "STM32TPM_CM4_OS_TFM.json"
+STM32TPM_CM4_O0_TFM = "STM32TPM_CM4_O0_TFM.json"
+STM32TPM_CM4_O2_TFM_UNROLLED = "STM32TPM_CM4_O2_TFM_unrolled.json"
+STM32TPM_CM4_O2_LTM = "STM32TPM_CM4_O2_LTM.json"
+STM32TPM_CM4_OS_LTM = "STM32TPM_CM4_OS_LTM.json"
 
-DEFAULT_REPORT_PATH = Path(
-    "/home/ernst/.vscode-server/data/agentSessionData/"
-    "b339d6ea-f79b-4cc3-b28b-84745142fe17/attachments/"
-    "9e614e5f-5ff1-4fb9-a655-5469f94dad98/file_firmware_report.json"
-)
+
+REPORT_FILES = {
+    STM32TPM_CM4_O2_TFM_UNROLLED,
+    STM32TPM_CM4_O2_TFM,
+    STM32TPM_CM4_O2_LTM,
+    STM32TPM_CM4_OS_TFM,
+    STM32TPM_CM4_OS_LTM,
+    STM32TPM_CM4_O0_TFM,
+    STM32TPM_CM4_O0_LTM
+}
 
 
 @dataclass(frozen=True)
@@ -205,7 +219,7 @@ class FirmwareReport:
         }
 
 
-def load_report(path: str | Path = DEFAULT_REPORT_PATH) -> FirmwareReport:
+def load_report(path: str | Path) -> FirmwareReport:
     """Load and validate a firmware report JSON file."""
     return FirmwareReport.from_file(path)
 
@@ -260,39 +274,16 @@ def _get_modulesize_by_component(report: FirmwareReport, cc: ContributionCompone
     return ret
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Read a firmware linker report in JSON format.",
-    )
-    parser.add_argument(
-        "path",
-        nargs="?",
-        default=str(DEFAULT_REPORT_PATH),
-        help="Path to a firmware report JSON file.",
-    )
-    parser.add_argument(
-        "--section",
-        help="Optional section name to filter contributions by.",
-    )
-    args = parser.parse_args()
+def _load_report_files(report_folder: Path) -> dict[str, FirmwareReport]:
+    ret = {}
 
-    report = load_report(args.path)
-    print(f"Firmware report: {report.path}")
-    print(f"Generated at: {report.generated_at}")
-    # print(f"Memory usage: {report.total_memory_used()}/{report.total_memory_capacity()} bytes")
-    # print(f"Contribution count: {len(report.contributions)}")
-    # print("Memory regions:")
-    # print(_format_memory_regions(report))
+    for report_file in REPORT_FILES:
+        report_file_path = report_folder / report_file
+        ret[report_file] = load_report(report_file_path)
 
-    if args.section:
-        matches = report.contributions_for_section(args.section)
-        print(f"\nSection '{args.section}' contributions: {len(matches)}")
-        for contribution in matches[:10]:
-            print(
-                f"  {contribution.symbol} @ 0x{contribution.address:x} "
-                f"({contribution.size} bytes, {contribution.kind.value})"
-            )
+    return ret
 
+def _print_report_table(report: FirmwareReport, caption: str, label: str):
     print(r"""
 \begin{table}[htbp]
 \small
@@ -344,11 +335,69 @@ def main() -> None:
     print("\\hline")
     print(f"Sum & {section_text_total} & {section_rodata_total} & {section_bss_total} \\\\")
     print("\\hline")
-    print(r"""\end{tabularx}
-\caption{Demo Memory Usage Template}
-\label{results:romramconsumption}
-\end{table}
-""")
+    print(r"\end{tabularx}")
+    print(f"\\caption{{{caption}}}")
+    print(f"\\label{{{label}}}")
+    print(r"\end{table}")
+
+def _plot_memory_footprint(compile_lib_cfg: tuple, mem_type_src:dict[str, list[int]], title:str, print_sizes:bool, save_file:Path):
+
+    mem_type = { key:np.array(val) for key,val in mem_type_src.items() }
+
+    width = 0.6  # the width of the bars: can also be len(x) sequence
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+
+    fig.subplots_adjust(
+        left=0.1,
+        bottom=0.1,
+        right=1.0,
+        top=0.843,
+        wspace=0.2,
+        hspace=0.2,
+    )
+
+    bottom = np.zeros(len(compile_lib_cfg))
+
+    for mem_type_name, mem_type_sizes in mem_type.items():
+        p = ax.bar(compile_lib_cfg, mem_type_sizes, width, label=mem_type_name, bottom=bottom)
+        bottom += mem_type_sizes
+        if print_sizes:
+            ax.bar_label(p, label_type='center')
+
+    ax.set_ylabel(title, fontsize=12)
+
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[::-1], labels[::-1])
+    fig.savefig(save_file, format="pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def main() -> None:
+    """Loads the report files in the passed folder, generates footprint tables"""
+    parser = argparse.ArgumentParser(
+        description="Read a number pf firmware linker reports in JSON format.",
+    )
+    parser.add_argument(
+        "folder",
+        help="Path to a folder containing the firmware report JSON files.",
+    )
+    args = parser.parse_args()
+
+    folder_path = Path(args.folder);
+
+    reports = _load_report_files(folder_path)
+
+    _print_report_table(reports[STM32TPM_CM4_O0_LTM], "Code/ROM/RAM Consumption -O0 Debug LibTomMath", "results:romram_ltm_o0_debug")
+    _print_report_table(reports[STM32TPM_CM4_O2_LTM], "Code/ROM/RAM Consumption -O2 LibTomMath", "results:romram_ltm_o2")
+    _print_report_table(reports[STM32TPM_CM4_OS_LTM], "Code/ROM/RAM Consumption -Os LibTomMath", "results:romram_ltm_os")
+
+    _print_report_table(reports[STM32TPM_CM4_O0_TFM], "Code/ROM/RAM Consumption -O0 Debug TomsFastMath", "results:romram_tfm_o0_debug")
+    _print_report_table(reports[STM32TPM_CM4_O2_TFM], "Code/ROM/RAM Consumption -O2 TomsFastMath", "results:romram_tfm_o2")
+    _print_report_table(reports[STM32TPM_CM4_O2_TFM_UNROLLED], "Code/ROM/RAM Consumption -O2 TomsFastMath with Unrolled Loops", "results:romram_tfm_o2_unrolled")
+    _print_report_table(reports[STM32TPM_CM4_OS_TFM], "Code/ROM/RAM Consumption -Os TomsFastMath", "results:romram_tfm_os")
+
+    report = reports[STM32TPM_CM4_O0_LTM]
 
     # Generate a report for a certain type and component
     #_list_by_type_and_component(report, ContributionType.CODE, ContributionComponent.IBMSWTPM)
@@ -358,6 +407,91 @@ def main() -> None:
 
     # for module in sorted_items_by_size.items():
     #     print(f"{module[1]}: {module[0]}")
+
+
+
+
+    mem_type_map = {
+        'Code': [],
+        'ROM': [],
+        'RAM': [],
+    }
+
+
+    for report_file in [
+        STM32TPM_CM4_O2_TFM_UNROLLED,
+        STM32TPM_CM4_O2_TFM,
+        STM32TPM_CM4_O2_LTM,
+        STM32TPM_CM4_OS_TFM,
+        STM32TPM_CM4_OS_LTM,
+        STM32TPM_CM4_O0_TFM,
+        STM32TPM_CM4_O0_LTM
+        ]:
+        report = reports[report_file]
+        code = _get_contribution_type_total(report, ".text")
+        rom = _get_contribution_type_total(report, ".rodata")
+        ram = _get_contribution_type_total(report, ".bss")
+        mem_type_map['Code'].append(code)
+        mem_type_map['ROM'].append(rom)
+        mem_type_map['RAM'].append(ram)
+    
+    # Plot labels, must have the same element order previous loop
+    compile_lib_cfg = (
+        "TFM O2 UR",
+        "TFM O2",
+        "LTM O2",
+        "TFM_OS",
+        "LTM_OS",
+        "TFM O0",
+        "LTM O0"
+        )
+    
+    _plot_memory_footprint(compile_lib_cfg, mem_type_map, "Memory Footprint Code/ROM/RAM[bytes]", True, folder_path / "mem_footprint.pdf")
+
+    module_codesize_map = {
+        ContributionComponent.IBMSWTPM.value: [],
+        ContributionComponent.LIBTOMCRYPT.value: [],
+        'LTM/TFM': [],
+        'Other': [],
+    }
+
+
+    for report_file in [
+        STM32TPM_CM4_O2_TFM_UNROLLED,
+        STM32TPM_CM4_O2_TFM,
+        STM32TPM_CM4_O2_LTM,
+        STM32TPM_CM4_OS_TFM,
+        STM32TPM_CM4_OS_LTM,
+        STM32TPM_CM4_O0_TFM,
+        STM32TPM_CM4_O0_LTM
+        ]:
+        report = reports[report_file]
+
+        comp_codesize_sum = 0
+        for component in [
+                        ContributionComponent.IBMSWTPM,
+                        ContributionComponent.LIBTOMCRYPT,
+                        ContributionComponent.LIBTOMMATH,
+                        ContributionComponent.TOMSFASTMATH
+                        ]:
+            comp_codesize = _sum_by_type_and_component(report, ContributionType.CODE, component)
+            # Skip empty entries
+            if comp_codesize > 0:
+                comp_codesize_sum += comp_codesize
+                map_key = component.value
+                # Merge LibTomMath/TomsFastMath to one single component in the bar chart
+                if component in [
+                            ContributionComponent.LIBTOMMATH.value,
+                            ContributionComponent.TOMSFASTMATH.value
+                            ]:
+                    map_key = 'LTM/TFM'
+                module_codesize_map[map_key].append(comp_codesize)
+
+        code_total = _get_contribution_type_total(report, ".text")
+        module_codesize_map['Other'].append(code_total - comp_codesize_sum)
+
+    _plot_memory_footprint(compile_lib_cfg, module_codesize_map, "Code Footprint[bytes]", True, folder_path / "code_footprint.pdf")
+
 
 if __name__ == "__main__":
     main()
