@@ -718,16 +718,30 @@ def main(argv: Sequence[str] | None = None) -> int:
                args.input_folder / "unseal_sealed_whisker.pdf",
                show_fliers=False)
 
-    # Compares all AES-256 Encrypt/Decrypt execution times at the client using the TPM to find out turnarounf times!
+    # # # Compares all AES-256 Encrypt/Decrypt execution times at the client using the TPM to find out turnaround times!
+    # # # But this does not work, since the TPM resource manager implictly runs additional commands...
+    # # _plot_data(tpm_benchmarks,
+    # #            [BM_TFM_O2_UNROLLED_CLIENT, BM_TFM_O2_CLIENT, BM_LTM_O2_CLIENT, BM_TFM_OS_CLIENT, BM_LTM_OS_CLIENT],
+    # #            [5,5,5,5,5],
+    # #            TPM_CC_ENCRYPTDECRYPT2,
+    # #            lambda x: x / 1000000.0,
+    # #            ["TFM O2 UR", "TFM O2", "LTM O2", "TFM OS", "LTM OS"],
+    # #            "AES-256 Encrypt/Decrypt[s] (Client)",
+    # #            args.input_folder / "aes_256_encrypt_decrypt_whisker_client.pdf",
+    # #            show_fliers=True)
+
+    # Compares all AES-256 Create execution times at the client using the TPM to find out turnaround times!
+    # This should work, lets hope :)
     _plot_data(tpm_benchmarks,
-               [BM_TFM_O2_UNROLLED, BM_TFM_O2, BM_LTM_O2, BM_TFM_OS, BM_LTM_OS],
-               [5,5,5,5,5],
-               TPM_CC_ENCRYPTDECRYPT2,
+               [BM_TFM_O2_UNROLLED_CLIENT, BM_TFM_O2_CLIENT, BM_LTM_O2_CLIENT, BM_TFM_OS_CLIENT, BM_LTM_OS_CLIENT],
+               [3,3,3,3,3],
+               TPM_CC_CREATE,
                lambda x: x / 1000000.0,
                ["TFM O2 UR", "TFM O2", "LTM O2", "TFM OS", "LTM OS"],
-               "AES-256 Encrypt/Decrypt[s] (Client)",
-               args.input_folder / "aes_256_encrypt_decrypt_whisker_client.pdf",
-               show_fliers=False)
+               "AES-256 Key Creation[s] (Client)",
+               args.input_folder / "aes_256_create_whisker_client.pdf",
+               show_fliers=True)
+
 
     # Compares ECC P-256 key creation LTM O2, TFM O2 UR, discrete TPM Operations
     _plot_data(tpm_benchmarks,
@@ -771,7 +785,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                lambda x: x / 1000000.0,
                ["TFM O2 UR", "LTM O2", "LetsTrust", "GCTPM20"],
                "AES-256 Key Creation[s] (Client)",
-               args.input_folder / "aes256_create_whisker_client.pdf",
+               args.input_folder / "aes_256_create_whisker_client2.pdf",
                show_fliers=False)
 
     # Compares all AES-256 Encrypt/Decrypt execution times at the client
