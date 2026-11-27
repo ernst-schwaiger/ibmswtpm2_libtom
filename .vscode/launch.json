@@ -51,10 +51,10 @@
             "name": "Python: Firmware Report Reader",
             "type": "debugpy",
             "request": "launch",
-            //"python": "${workspaceFolder}/ParseSPI/venv/bin/python",
-            "python": "${workspaceFolder}/../../OpenMapFileViewerVenv/bin/python",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            //"python": "${workspaceFolder}/../../OpenMapFileViewerVenv/bin/python",
             "program": "${workspaceFolder}/ParseMapfile/parse_mapfile.py",
-            "args": ["/home/ernst/projects/DiplomaThesis/STM32TPM/Doc/Thesis/footprint/STM32TPM_CM4_O2_TFM_unrolled.json"],
+            "args": ["/home/ernst/projects/DiplomaThesis/STM32TPM/Doc/Thesis/footprint"],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}",
             "justMyCode": true

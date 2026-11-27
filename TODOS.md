@@ -70,8 +70,186 @@
 |thesis|Add chapter "Future Work" after Discussions chapter|DONE|
 |thesis|Change online links to @online, see below|DONE|
 |thesis|Mention ACT Service in porting chapter|DONE|
-|thesis|Reformat numbers in the thesis according to copilot, esp space between number and unit see below|OPEN|
+|thesis|Reformat numbers in the thesis according to copilot, esp space between number and unit see below|DONE|
 |thesis|The length of several symbols is incorrect, they may be changed by the linker (size before relaxing), resolved by only looking at tpm and library binaries.|DONE|
+
+## Checks for Diploma Thesis
+
+|Item|Status|
+|-|-|
+|Check subtitles of listings|DONE|
+|Search for emph texttt lstinline gls in pdf text|DONE|
+|Search for ?? references|DONE|
+|Abstract|DONE|
+|Chapter 2: Related Work|DONE|
+|Run spellchecker on chapters 1 and 2|DONE|
+|Explain in chapter 5/performance what outliers are, and how they are included/excluded|DONE|
+|In Conclusion: Integration of Software TPM did not work out of the box: SPI clock rate and command timeout had to be adapted|DONE|
+|Check all citations: Do the links work?|DONE|
+|Check titles of referenced documents (Title Case)|DONE|
+|In related work: Differences, comunalities wrt the thesis|DONE|
+|Check subtitles of footprint figures, are the units displayed properly?|DONE|
+|Rework description of pre-generated keys in discrete tpms (documented in Optiga documentation)|DONE|
+|Titles of Footprint tables: Use Configuration names|DONE|
+|Remove List of TODOs from LaTeX|DONE|
+|Mention in the library porting session that ASAN was helpful|DONE|
+|\emph{large integer} konsistent emph oder nicht emph|DONE|
+|Check for lines exceeding text width in paper|DONE|
+|In results auch den Effekt von loop unrolling erwähnen|DONE|
+|Fix date on first page|DONE|
+|Client -> Host?|DONE|
+|MB -> megabytes|DONE|
+|Final: Read thesis from start to end|DONE|
+
+## Integration of Review Findings
+
+|Fix Title Page|DONE|
+|Add source to Figures and Tables, like described below|DONE|
+|Fix \refs. At least one ref without preceding "section", "chapter", ...|DONE|
+|Fix results pages, decrease figure sizes|DONE|
+|Add relevant key terms for thesis|DONE|
+|Mention results in abstract|DONE|
+|Rework structure of paper, add chapter implementation|DONE|
+|Move description of benchmark application, build configs into implementation chapter |DONE|
+|Two variants/three variants, fix the description|DONE|
+
+
+Questions reviewer:
+Sources: 
+- [20] Analog Dialogue article (published by Analog Devices) OK as a source for SPI documentation?
+- [16] A manual of a Gigabyte Motherboard (to get the pins of the Gigabyte TPM header)
+- [42] TomsFastMath Documentation -> 
+
+## Review Findings 2/2
+
+ehr geehrter Herr Schwaiger,
+
+bitte um Verzeihung für die Verzögerung und leider kann ich Ihnen nur
+stichwortartig antworten, da es die HCW aktuell nicht schafft, meinen
+Portalzugang zu entsperren.
+
+- Seite 5, Punkt 2.1.2: Die Literaturstelle [4] ist schlecht platziert,
+es ist nicht klar erkennbar, was hier zitiert wird. Entweder vor den
+Punkt stellen, oder einen eigenen Absatz daraus machen.
+Done
+
+- Seite 6, Punkt 2.1.4: "arbitrary" ist zu weit gefasst - das würde
+heißen, dass auch unendlich viele ACT möglich sind und das ist
+logischerweise nicht möglich. Einfach ausbessern auf "a number of" würde
+denke ich reichen.
+Done
+
+- Seite 13, "elements, which is also represented in the alloc variable.
+The shaded area indicates that seven of its digits are currently
+occupied," - etwas misrepräsentiert. alloc ist keine Variable sondern
+die Anzahl allokierter "Digits" wahrscheinlich. Und die digits sind auch
+eigentlich elements und nicht digits im naiv verständlichen Sinne.
+Done
+
+- Seite 14, "In 2007, a Software TPM based on the TPM 1.2 specification"
+- Bitte verwenden Sie hier keine Fußzeile, sondern eine volle
+Literaturstelle auf https://github.com/PeterHuewe/tpm-emulator. Gleiches
+auf Seite 15 für QEmu und wo auch immer Sie noch Fußnoten verwendet haben.
+Done
+
+- Seite 17: Nennen Sie bitte, dass Sie mithilfe des Linux Kernel
+TPM-Treibers auf das Software-TPM zugreifen, das ist ein sehr wichtiges
+Detail.
+Done
+
+- Seite 38, Figure 6.1 und alle danach: Achten Sie bitte wenn möglich
+darauf, dass die Grafken auch in schwarz/weiß erkennbar sind, und dass
+Sie überall Einheiten angegeben haben. Insb. in 6.1. fehlen sie z.B.!
+Auch die Beschriftungen sind etwas klein und schwer leserlich geraten.
+
+- In Figure 6.2 haben Sie dann auch keine Zahlen mehr in der Grafik
+angegeben. Die können Sie ruhig direkt dort in einer Tabelle angeben,
+wenn sie nicht in die Grafik passen. Auch hier fehlen aber Einheiten.
+
+- Kap. 8: "In the meantime, "; "The author thinks that"; und "due to the
+lack of time" würde ich alle streichen. Und "wouold" ist ein Typo.
+Done
+
+- Schließlich würde ich auch Nennungen von "PQ" durch "PQC" ersetzen.
+Done
+
+- Und Ihr Literaturverzeichnis ist uneinheitlich:
+"(visited on 09/27/2026)" bei URLs vs. "Accessed: 2025-12-23" bei DOIs
+Kursive Titel bei Büchern, Titel in Anführungszeichen bei anderen
+
+Einen Plagiats-Check kann ich Ihnen leider auch nicht durchführen, das
+müssten Sie bitte selbst machen, wenn Sie das wünschen.
+
+Beste Grüße,
+Philipp Grassl
+
+
+## TurnItIn Findings
+
+- Page 1: "Integrated TPMs **are still implemented in hardware**
+- Page 2: **Trusted Computing Group Software Stack** citation for the term needed?
+- Page 4: ***the private key never leaves the TPM** -> reformulate, or cite verbatim
+- Page 7: Table 2.1: Remove completely?
+- Page 22: Are Listings 5.1, 5.2 citing correctly?
+- Page 23: Is Table 5.2 citing correctly?
+- Page 30, Integration of the RNG: Verbatim citation correct?
+- Page 33, **The execution of a...***, reformulate, cite verbatim from source.
+- Page 41, **The whiskers extend...***: Can I leave this as it is, refer to the plot library?
+- Page 48: **TPM_CC_HMAC**: -> Add a reference to the TPM spec, also for the other constants in that section.
+- Page 49: Listing 6.1 citation correct?
+- Check the text which follows page 57: It seems turnitin left that area completely unchecked.
+
+
+## Thesis Presentation
+
+Bitte beachten Sie die Modalitäten zur Abgabe der Endpräsentation Ihrer Masterarbeit:
+
+    Abgabe bis spätestens 06. Dezember 2026 (23:59 Uhr) über Moodle
+    Abzugeben ist ein ca. 10-minütiges Video (Folien + Audio/Video), in dem Sie Ihre Masterarbeit präsentieren.
+    Inhaltlich sollten zumindest Zielsetzung/Fragestellung, Methodik, Ergebnisse sowie Fazit/Ausblick enthalten sein.
+    Format: bevorzugt MP4, Ton verständlich, Folien gut lesbar.
+    Dateiname: Nachname_Vorname_Endpraesentation.mp4
+
+Bitte laden Sie das Video fristgerecht in Moodle hoch. Bei Fragen melden Sie sich bitte rechtzeitig vor Ablauf der Deadline
+
+
+Choose wording that accurately describes what you did:
+
+Used unchanged: Source: \cite{author2024}
+Modified or redrew: Adapted from \cite{author2024}
+Created yourself: Source: Own work. If based on someone else’s work: Own illustration based on \cite{author2024}
+Citing an image does not necessarily grant permission to reproduce it. Check its licence or obtain permission if required; note the licence or permission in the caption when appropriate.
+
+eine formale Sache, die ich Ihnen gleich anmerken kann: Sowohl Grafiken als auch Tabellen und sofern vorhanden Listings sollten unbedingt:
+
+Eine Quelle ausgewiesen haben
+
+    "Quelle: [1]" - Aus Quelle entnommen
+    "Quelle: [1], Darstellung: Autor" - Aus Quelle entnommen aber anders gezeichnet, oder Informationen aus Quelle selbst dargestellt
+    "Quelle: Autor" - Ergebnis Ihrer Arbeit
+
+
+Im Fließtext mindestens ein Mal mit Nummerierung referenziert werden und zwar mit Referenztyp
+
+    "Figure 2.1"
+    "Table 2.1"
+    "Listing 2.1"
+    aber nicht "2.1"
+
+
+Und das Deckblatt sollten Sie optimalerweise auch schon mal vorbereiten mit Subtitel gelöscht, Studiengang eingesetzt, "Nummer" vor Ihrer Nummer entfernt, etc. Ich nehme mal an, das haben Sie einfach noch nicht aufgeräumt.
+
+
+ Was etwas "off" ist ist für meinen Geschmack die Aufteilung. Sie haben die Durchführung in Methodology beschrieben, das Kapitel Durchführung ganz gestrichen, und (wenn ich das richtig gesehen habe) in den Ergebnissen erst aufgelistet, welche Compiler Flags Sie getestet haben.
+
+Könnten Sie vielleicht kurzfristig:
+
+    Im Kapitel Methodology beschreiben, wie Sie "vorhaben", das Problem anzugehen (zB die Beschreibung aus der Einleitung (?), dass Sie die Library von OpenSSL auf libtomcrypt umschreiben und von TCP auf SPI ändern)
+    Im Kapitel Durchführung die tatsächliche Durchführung beschreiben, was im Detail gemacht wurde (jetzt soweit ich sehe quasi das Kapitel "Methodology" nur umbenennen)
+    Sicherstellen, dass Sie im Kapitel Ergebnisse tatsächlich nur mehr die Ergebnisse der Tätigkeiten des (dann neuen) Kapitels Durchführung listen, und keinerlei neuen Ideen, Dimensionen, etc einführen
+
+Zusätzlich sollten Sie bitte auch sicherstellen, dass die Kurzfassung die gesamte Arbeit - also auch die Ergebnisse - ganz kurz umfasst. ("Es konnte gezeigt werden, dass ...... ")
+
 
 ## Revision Numbers of the Discrete TPMs
 
