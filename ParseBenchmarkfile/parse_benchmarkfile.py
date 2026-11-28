@@ -392,8 +392,8 @@ def _plot_box(data: list[list[float]], ticks: list[str], diag_title: str, save_f
     # set ticks
     ax.set_xticks(x, ticks)
 
-    ax.set_ylabel(diag_title, fontsize=12)
-    ax.tick_params(axis="both", labelsize=12)
+    ax.set_ylabel(diag_title, fontsize=18)
+    ax.tick_params(axis="both", labelsize=18)
 
     fig.savefig(save_file, format="pdf", bbox_inches="tight")
     plt.close(fig)

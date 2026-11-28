@@ -365,7 +365,8 @@ def _plot_memory_footprint(compile_lib_cfg: tuple, mem_type_src:dict[str, list[i
         if print_sizes:
             ax.bar_label(p, label_type='center')
 
-    ax.set_ylabel(title, fontsize=12)
+    ax.set_ylabel(title, fontsize=14)
+    ax.tick_params(axis="both", labelsize=14)
 
     handles, labels = ax.get_legend_handles_labels()
     ax.legend(handles[::-1], labels[::-1])
